@@ -32,7 +32,7 @@ updated: 2026-07-08
 
 **Produces:** `db.Open(url) (*Pool, error)`, `db.Migrate(ctx, pool) error`; `Pool` wraps `*pgxpool.Pool`.
 
-- [ ] Init module `github.com/haptcha-research-lab/haptcha-console`, `go get github.com/jackc/pgx/v5 golang.org/x/crypto/bcrypt`.
+- [ ] Init module `github.com/haptch-lab/haptcha-console`, `go get github.com/jackc/pgx/v5 golang.org/x/crypto/bcrypt`.
 - [ ] `migrations/0001_init.sql` — the three tables from the spec (users, sites, verifications).
 - [ ] `db.go`: `Open` builds a pgxpool; `Migrate` reads embedded migrations (`embed.FS`) and executes them in a transaction, idempotent via a `schema_migrations(version)` table.
 - [ ] Test: `Open` against `DATABASE_URL` (skip if unset), `Migrate` twice (idempotent), insert+select a user row round-trips.
