@@ -1,0 +1,271 @@
+{{define "content"}}
+{{$k := .Site.SiteKey}}{{$rng := .Range}}
+<div class="topbar">
+  <div>
+    <p class="crumb"><a href="/sites">Sites</a> / {{.Site.Name}}</p>
+    <h1>{{.Site.Name}} {{if not .IsOwner}}<span class="tag">shared · read-only</span>{{end}}</h1>
+    <p class="sub">{{.Site.Variant}} challenge · difficulty {{.Site.Difficulty}}{{if .Site.MinScore}} · min score {{.Site.MinScore}}{{end}}</p>
+  </div>
+</div>
+{{if .Error}}<p class="err">{{.Error}}</p>{{end}}
+
+<div class="tabs" role="tablist">
+  <button data-tab="overview">Overview</button>
+  <button data-tab="analytics">Analytics</button>
+  <button data-tab="install">Install</button>
+  {{if .IsOwner}}<button data-tab="settings">Settings</button>
+  <button data-tab="team">Team</button>
+  <button data-tab="danger">Danger</button>{{end}}
+</div>
+
+<section class="panel" id="tab-overview">
+  <div class="statgrid">
+    <div class="stat"><span class="k">Verifications</span><b>{{.Total}}</b>
+      {{if .Total}}<div class="split"><i style="flex:{{.Passes}}"></i><i class="b" style="flex:{{.Fails}}"></i></div>{{end}}</div>
+    <div class="stat"><span class="k">Humans passed</span><b class="human">{{.Passes}}</b></div>
+    <div class="stat"><span class="k">Bots blocked</span><b class="bot">{{.Fails}}</b></div>
+    <div class="stat"><span class="k">Pass rate</span><b>{{.PassRate}}</b></div>
+    <div class="stat"><span class="k">Avg score</span><b>{{.AvgScore}}</b></div>
+    {{if .HasTraceCount}}<div class="stat"><span class="k">Traces</span><b>{{.TraceCount}}</b></div>{{end}}
+  </div>
+  <div class="card">
+    <span class="chartmax">peak {{.DailyMax}}/day</span>
+    <p class="eyebrow">Traffic · last {{$rng}} days</p>
+    {{if .Daily}}
+    <div class="chart">{{range .Daily}}<div class="c" style="height:{{if .Pct}}{{.Pct}}{{else}}2{{end}}%" title="{{.Day}} · {{.Pass}} human · {{.Fails}} bot">{{if .Fails}}<span class="seg bot" style="flex:{{.Fails}}"></span>{{end}}{{if .Pass}}<span class="seg human" style="flex:{{.Pass}}"></span>{{end}}</div>{{end}}</div>
+    <div class="axis"><span>{{.FirstDay}}</span><span>{{.LastDay}}</span></div>
+    <div class="legendrow"><span><i class="dot human"></i>Humans</span><span><i class="dot bot"></i>Bots</span></div>
+    {{else}}<div class="empty"><p class="big">No traffic yet</p><p>Install the widget and verifications will show up here in realtime.</p></div>{{end}}
+  </div>
+  <div class="card">
+    <p class="eyebrow">Live preview</p>
+    <p class="sub" style="margin-bottom:10px">Exactly what your visitors get, using this site's current config.</p>
+    <form onsubmit="return false" style="display:flex;justify-content:center;padding:6px 0">
+      <div class="haptcha" data-sitekey="{{.Site.SiteKey}}" data-api="{{.APIBase}}"></div>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="tab-analytics">
+  <div class="rangebar">
+    <h2>Traffic</h2>
+    <span class="ranges">
+      <a href="/sites/{{$k}}?range=7#analytics"{{if eq $rng 7}} class="on"{{end}}>7d</a>
+      <a href="/sites/{{$k}}?range=30#analytics"{{if eq $rng 30}} class="on"{{end}}>30d</a>
+      <a href="/sites/{{$k}}?range=90#analytics"{{if eq $rng 90}} class="on"{{end}}>90d</a>
+      {{if .IsOwner}}<a class="csv" href="/sites/{{$k}}/export.csv?range={{$rng}}">Export CSV</a>{{end}}
+    </span>
+  </div>
+  <div class="card">
+    <span class="chartmax">peak {{.DailyMax}}/day</span>
+    <p class="eyebrow">Daily volume</p>
+    {{if .Daily}}
+    <div class="chart">{{range .Daily}}<div class="c" style="height:{{if .Pct}}{{.Pct}}{{else}}2{{end}}%" title="{{.Day}} · {{.Pass}} human · {{.Fails}} bot">{{if .Fails}}<span class="seg bot" style="flex:{{.Fails}}"></span>{{end}}{{if .Pass}}<span class="seg human" style="flex:{{.Pass}}"></span>{{end}}</div>{{end}}</div>
+    <div class="axis"><span>{{.FirstDay}}</span><span>{{.LastDay}}</span></div>
+    <div class="legendrow"><span><i class="dot human"></i>Humans</span><span><i class="dot bot"></i>Bots</span></div>
+    {{else}}<div class="empty"><p>No verifications in this window.</p></div>{{end}}
+  </div>
+
+  {{if .Hist}}
+  <div class="card">
+    <span class="chartmax">{{.HistN}} scored</span>
+    <p class="eyebrow">Score distribution</p>
+    <p class="sub" style="margin-bottom:8px">How human the scored traffic looked, 0 → 1.{{if .Site.MinScore}} Verifications left of the line fail.{{end}}</p>
+    <div class="histwrap">
+      {{if .Site.MinScore}}<div class="thresh" style="left:{{.MinScorePct}}%"><span>min {{.Site.MinScore}}</span></div>{{end}}
+      <div class="chart hist" style="height:110px">{{range .Hist}}<div class="c" style="height:{{if .Pct}}{{.Pct}}{{else}}2{{end}}%" title="{{.Label}} bucket · {{.N}} verifications"><span class="seg" style="flex:1"></span></div>{{end}}</div>
+      <div class="axis"><span>0.0</span><span>0.5</span><span>1.0</span></div>
+    </div>
+  </div>
+  {{end}}
+
+  {{if .Hosts}}<div class="card">
+    <p class="eyebrow">Hostnames</p>
+    {{range .Hosts}}<div class="hostrow">
+      <span class="h" title="{{.Host}}">{{.Host}}</span>
+      <span class="hostbar" style="width:{{.WidthPct}}%">{{if .Pass}}<i style="flex:{{.Pass}}"></i>{{end}}{{if .Bots}}<i class="b" style="flex:{{.Bots}}"></i>{{end}}</span>
+      <span class="n">{{.N}}</span><span class="n">{{.Rate}} human</span>
+    </div>{{end}}
+  </div>{{end}}
+
+  {{if .Events}}<div class="card">
+    <p class="eyebrow">Recent verifications</p>
+    <table><tr><th>Time</th><th>Verdict</th><th class="num">Score</th><th>Hostname</th></tr>
+    {{range .Events}}<tr><td class="mono">{{.Time}}</td>
+    <td>{{if .Pass}}<span class="pill human">human</span>{{else}}<span class="pill bot">bot</span>{{end}}</td>
+    <td class="num">{{.Score}}</td><td class="mono">{{if .Host}}{{.Host}}{{else}}—{{end}}</td></tr>{{end}}</table>
+  </div>{{end}}
+</section>
+
+<section class="panel" id="tab-install">
+  <div class="card">
+    <h2>Keys</h2>
+    <label>Site key <span class="muted">— public, goes in the widget</span></label>
+    <div class="keyrow"><span class="key" id="k_site">{{.Site.SiteKey}}</span><button class="copy" data-copy="#k_site" type="button">Copy</button></div>
+    {{if .IsOwner}}<label>Secret <span class="muted">— private, server-to-server verify only</span></label>
+    <div class="keyrow"><span class="key" id="k_secret">{{.Site.Secret}}</span><button class="copy" data-copy="#k_secret" type="button">Copy</button></div>{{end}}
+  </div>
+  <div class="card">
+    <h2>Embed</h2>
+    <p class="sub" style="margin-bottom:6px">Two lines. The widget injects hidden <code>h-captcha-response</code> and <code>g-recaptcha-response</code> inputs — a drop-in for existing reCAPTCHA/hCaptcha backends.</p>
+    <pre>&lt;script type="module" src="{{.APIBase}}/haptcha.js?v={{.SDKVer}}"&gt;&lt;/script&gt;
+&lt;form method="post" action="/your-handler"&gt;
+  &lt;div class="haptcha" data-sitekey="{{.Site.SiteKey}}" data-api="{{.APIBase}}"&gt;&lt;/div&gt;
+  &lt;button type="submit"&gt;Submit&lt;/button&gt;
+&lt;/form&gt;</pre>
+    <p class="sub" style="margin-top:6px">The <code>?v={{.SDKVer}}</code> pins the SDK major version. The widget also reports its exact
+    version to the API on every request, so we can ship breaking changes without breaking your embed —
+    the challenge and its difficulty are always chosen server-side, never in the page.</p>
+    <label>Verify server-side</label>
+    <p class="sub" style="margin-bottom:6px">Read the token from the form field <code>h-captcha-response</code> (or <code>g-recaptcha-response</code>),
+    then POST it with your secret. Keep the secret in an env var — never in frontend code. Returns
+    <code>{"success":bool,"score":0-1,"challenge_ts","hostname","error-codes":[]}</code>.</p>
+    <div class="langtabs" role="tablist">
+      <button data-lang="curl" class="on">curl</button>
+      <button data-lang="node">Node.js</button>
+      <button data-lang="python">Python</button>
+      <button data-lang="php">PHP</button>
+      <button data-lang="go">Go</button>
+    </div>
+    <div class="langpanel on" data-lang="curl"><pre>curl -s {{.APIBase}}/siteverify \
+  -d secret="$HAPTCHA_SECRET" \
+  -d response="$TOKEN"
+# → {"success":true,"score":0.94,"challenge_ts":"…","hostname":"…"}</pre></div>
+    <div class="langpanel" data-lang="node"><pre>// token = req.body["h-captcha-response"]
+const r = await fetch("{{.APIBase}}/siteverify", {
+  method: "POST",
+  headers: { "content-type": "application/x-www-form-urlencoded" },
+  body: new URLSearchParams({ secret: process.env.HAPTCHA_SECRET, response: token }),
+});
+const v = await r.json();
+if (!v.success || v.score &lt; 0.5) return res.status(403).send("blocked");</pre></div>
+    <div class="langpanel" data-lang="python"><pre>import os, requests
+# token = request.form["h-captcha-response"]
+v = requests.post("{{.APIBase}}/siteverify", data={
+    "secret": os.environ["HAPTCHA_SECRET"],
+    "response": token,
+}).json()
+if not v["success"] or v.get("score", 1) &lt; 0.5:
+    abort(403)</pre></div>
+    <div class="langpanel" data-lang="php"><pre>&lt;?php
+// $token = $_POST["h-captcha-response"];
+$ctx = stream_context_create(["http" =&gt; [
+  "method" =&gt; "POST",
+  "header" =&gt; "Content-Type: application/x-www-form-urlencoded",
+  "content" =&gt; http_build_query([
+    "secret" =&gt; getenv("HAPTCHA_SECRET"), "response" =&gt; $token]),
+]]);
+$v = json_decode(file_get_contents("{{.APIBase}}/siteverify", false, $ctx), true);
+if (!$v["success"] || ($v["score"] ?? 1) &lt; 0.5) { http_response_code(403); exit; }</pre></div>
+    <div class="langpanel" data-lang="go"><pre>// token := r.FormValue("h-captcha-response")
+resp, _ := http.PostForm("{{.APIBase}}/siteverify", url.Values{
+	"secret":   {os.Getenv("HAPTCHA_SECRET")},
+	"response": {token},
+})
+defer resp.Body.Close()
+var v struct {
+	Success bool    `json:"success"`
+	Score   float64 `json:"score"`
+}
+json.NewDecoder(resp.Body).Decode(&amp;v)
+if !v.Success || v.Score &lt; 0.5 {
+	http.Error(w, "blocked", 403)
+	return
+}</pre></div>
+  </div>
+</section>
+
+{{if .IsOwner}}
+<section class="panel" id="tab-settings">
+  <div class="card">
+    <h2>Challenge</h2>
+    <p class="sub">Changes apply in realtime — the very next challenge uses this config.</p>
+    <form method="post" action="/sites/{{$k}}">
+      <label>Name</label><input name="name" value="{{.Site.Name}}" required>
+      <label>Challenge variants</label>
+      <div class="varpick">{{range .VarChoices}}<label><input type="checkbox" name="variant" value="{{.Name}}"{{if .On}} checked{{end}}><span><span class="vn">{{.Name}}</span> <span class="vd">{{.Desc}}</span></span></label>{{end}}</div>
+      <p class="hint">Pick one or several. With more than one, the server rotates between them per challenge — a bot must handle the whole set.</p>
+      <label>Proof-of-work difficulty</label>
+      <input name="difficulty" type="number" value="{{.Site.Difficulty}}" min="1" max="24">
+      <p class="hint">Leading zero bits, 1–24. Each +1 doubles the work a client must do.</p>
+      <label>Minimum score</label>
+      <input name="min_score" type="number" value="{{.Site.MinScore}}" min="0" max="1" step="0.05">
+      <p class="hint">0–1. Verifications scoring below this fail. 0 = proof-of-work only.</p>
+      <label>Allowed domains</label>
+      <input name="domains" value="{{range .Site.AllowedDomains}}{{.}} {{end}}" placeholder="example.com, *.example.com">
+      <p class="hint">Comma-separated. Blank = any origin.</p>
+      <label>Widget theme</label>
+      {{$th := .Site.Theme}}<select name="theme">{{range .Themes}}<option value="{{.}}"{{if eq . $th}} selected{{end}}>{{.}}</option>{{end}}</select>
+      <label>Widget size</label>
+      {{$sz := .Site.Size}}<select name="size">{{range .Sizes}}<option value="{{.}}"{{if eq . $sz}} selected{{end}}>{{.}}</option>{{end}}</select>
+      <button class="btn" type="submit">Save changes</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="tab-team">
+  <div class="card">
+    <h2>Members</h2>
+    <p class="sub" style="margin-bottom:10px">Members see this site's analytics, read-only. They need a haptcha account first.</p>
+    {{if .Members}}<table><tr><th>Member</th><th></th></tr>
+    {{range .Members}}<tr><td class="mono">{{.Email}}</td><td style="text-align:right">
+      <form method="post" action="/sites/{{$k}}/members/remove" style="margin:0"><input type="hidden" name="user_id" value="{{.UserID}}"><button class="copy" type="submit">Remove</button></form>
+    </td></tr>{{end}}</table>{{end}}
+    <form method="post" action="/sites/{{$k}}/members" style="margin-top:8px">
+      <label>Add member by email</label><input name="email" type="email" placeholder="teammate@example.com" required>
+      <button class="btn ghost" type="submit">Add member</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel" id="tab-danger">
+  <div class="card danger">
+    <h2>Rotate secret</h2>
+    <p class="sub" style="margin:4px 0 8px">The old secret stops working immediately. Update your backend right after.</p>
+    <form method="post" action="/sites/{{$k}}/rotate"><button class="btn ghost" type="submit">Rotate secret</button></form>
+  </div>
+  <div class="card danger">
+    <h2>Delete site</h2>
+    <form method="post" action="/sites/{{$k}}/delete">
+      <label>Type the site name to confirm</label>
+      <input name="confirm" placeholder="{{.Site.Name}}">
+      <button class="btn danger" type="submit">Delete site</button>
+    </form>
+  </div>
+</section>
+{{end}}
+
+<script type="module" src="{{.APIBase}}/haptcha.js"></script>
+<script>
+  (function () {
+    var tabs = [].slice.call(document.querySelectorAll(".tabs button"));
+    var panels = [].slice.call(document.querySelectorAll(".panel"));
+    function show(id) {
+      tabs.forEach(function (t) { t.classList.toggle("active", t.dataset.tab === id); });
+      panels.forEach(function (p) { p.classList.toggle("active", p.id === "tab-" + id); });
+    }
+    tabs.forEach(function (t) { t.addEventListener("click", function () { show(t.dataset.tab); history.replaceState(null, "", "#" + t.dataset.tab); }); });
+    var init = (location.hash || "#overview").slice(1);
+    if (!tabs.some(function (t) { return t.dataset.tab === init; })) init = "overview";
+    show(init);
+  })();
+  (function () {
+    var lt = document.querySelectorAll(".langtabs button");
+    var lp = document.querySelectorAll(".langpanel");
+    lt.forEach(function (b) {
+      b.addEventListener("click", function () {
+        lt.forEach(function (x) { x.classList.toggle("on", x === b); });
+        lp.forEach(function (p) { p.classList.toggle("on", p.dataset.lang === b.dataset.lang); });
+      });
+    });
+  })();
+  document.querySelectorAll(".copy[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var el = document.querySelector(b.dataset.copy);
+      navigator.clipboard.writeText(el.textContent.trim()).then(function () {
+        var t = b.textContent; b.textContent = "Copied ✓"; setTimeout(function () { b.textContent = t; }, 1200);
+      });
+    });
+  });
+</script>
+{{end}}

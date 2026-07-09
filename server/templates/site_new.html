@@ -1,0 +1,15 @@
+{{define "content"}}
+<p class="eyebrow">New site</p><h1>Create a site</h1>
+<div class="card"><form method="post" action="/sites/new">
+  <label>Name</label><input name="name" required placeholder="my-website.com">
+  <label>Challenge variants</label>
+  <div class="varpick">{{range .VarChoices}}<label><input type="checkbox" name="variant" value="{{.Name}}"{{if .On}} checked{{end}}><span><span class="vn">{{.Name}}</span> <span class="vd">{{.Desc}}</span></span></label>{{end}}</div>
+  <p class="hint">Pick one or several. With more than one, the server rotates between them per challenge.</p>
+  <label>PoW difficulty (leading zero bits, 1–24)</label><input name="difficulty" type="number" value="12" min="1" max="24">
+  <label>Allowed domains (comma-separated; blank = any origin)</label>
+  <input name="domains" placeholder="example.com, *.example.com">
+  {{if .Error}}<p class="err">{{.Error}}</p>{{end}}
+  <button class="btn" type="submit">Create site →</button>
+</form></div>
+<p class="muted mono">The variant and difficulty are served straight from this config — changes apply in realtime.</p>
+{{end}}

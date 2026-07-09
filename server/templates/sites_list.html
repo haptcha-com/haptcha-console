@@ -1,0 +1,41 @@
+{{define "content"}}
+<div class="topbar">
+  <div><p class="eyebrow">Console</p><h1>Sites</h1><p class="sub">Every site you own or share, with its live config and 30-day traffic.</p></div>
+  <a class="btn" href="/sites/new">New site</a>
+</div>
+
+{{if .Sites}}
+<div class="card" style="padding:10px 10px 4px">
+  <div class="rangebar" style="padding:8px 10px 2px">
+    <h2>{{len .Sites}} site{{if ne (len .Sites) 1}}s{{end}}</h2>
+    <input class="search" id="sitefilter" type="search" placeholder="Filter sites…" aria-label="Filter sites">
+  </div>
+  <table id="sitetable">
+  <tr><th>Name</th><th>Variant</th><th class="num">Difficulty</th><th>30d trend</th><th class="num">30d</th><th>Site key</th><th></th></tr>
+  {{$uid := .UID}}{{range .Sites}}<tr>
+    <td>{{.Name}}{{if ne .UserID $uid}} <span class="tag">shared</span>{{end}}</td>
+    <td><span class="tag">{{.Variant}}{{if gt (len .Variants) 1}} +{{len .Variants}}{{end}}</span></td>
+    <td class="num">{{.Difficulty}}</td>
+    <td>{{if .Spark}}<svg width="120" height="28" viewBox="0 0 120 28" aria-hidden="true"><polyline class="spark" points="{{.Spark}}"/></svg>{{else}}<span class="muted">—</span>{{end}}</td>
+    <td class="num">{{.Count30}}</td>
+    <td class="key" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{.SiteKey}}</td>
+    <td style="text-align:right"><a href="/sites/{{.SiteKey}}">{{if ne .UserID $uid}}View{{else}}Manage{{end}}</a></td>
+  </tr>{{end}}
+  </table>
+</div>
+<script>
+  document.getElementById("sitefilter").addEventListener("input", function () {
+    var q = this.value.toLowerCase();
+    document.querySelectorAll("#sitetable tr").forEach(function (tr, i) {
+      if (i) tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  });
+</script>
+{{else}}
+<div class="card"><div class="empty">
+  <p class="big">No sites yet</p>
+  <p>Create a site to get a site key, embed the widget, and watch humans and bots sort themselves out.</p>
+  <a class="btn" href="/sites/new">Create your first site</a>
+</div></div>
+{{end}}
+{{end}}

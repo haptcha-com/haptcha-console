@@ -1,0 +1,10 @@
+{{define "content"}}
+<p class="eyebrow">Console</p><h1>Log in</h1>
+<div class="card"><form method="post" action="/login">
+  <label>Email</label><input name="email" type="email" required>
+  <label>Password</label><input name="password" type="password" required>
+  {{if .Error}}<p class="err">{{.Error}}</p>{{end}}
+  <button class="btn" type="submit">Log in →</button>
+</form></div>
+<p class="muted mono">New here? <a href="/signup">Create an account</a></p>
+{{end}}

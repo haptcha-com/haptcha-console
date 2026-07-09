@@ -1,0 +1,25 @@
+{{define "content"}}
+<p class="eyebrow">Account</p><h1>Account settings</h1>
+{{if .Error}}<p class="err">{{.Error}}</p>{{end}}
+{{if .Ok}}<p class="ok-msg">{{.Ok}}</p>{{end}}
+
+<div class="card">
+  <p class="eyebrow">Email</p>
+  <form method="post" action="/account">
+    <input type="hidden" name="action" value="email">
+    <label>Email</label><input name="email" type="email" value="{{.Email}}" required>
+    <label>Current password (to confirm)</label><input name="current" type="password" autocomplete="current-password" required>
+    <button class="btn" type="submit">Update email</button>
+  </form>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Password</p>
+  <form method="post" action="/account">
+    <input type="hidden" name="action" value="password">
+    <label>New password (min 8 characters)</label><input name="new_password" type="password" autocomplete="new-password" required>
+    <label>Current password (to confirm)</label><input name="current" type="password" autocomplete="current-password" required>
+    <button class="btn" type="submit">Update password</button>
+  </form>
+</div>
+{{end}}

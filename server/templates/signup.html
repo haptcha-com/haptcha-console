@@ -1,0 +1,11 @@
+{{define "content"}}
+<p class="eyebrow">Console</p><h1>Create your account</h1>
+<p class="muted">Sign up to manage CAPTCHA sites and keys.</p>
+<div class="card"><form method="post" action="/signup">
+  <label>Email</label><input name="email" type="email" required>
+  <label>Password (min 8)</label><input name="password" type="password" minlength="8" required>
+  {{if .Error}}<p class="err">{{.Error}}</p>{{end}}
+  <button class="btn" type="submit">Sign up →</button>
+</form></div>
+<p class="muted mono">Have an account? <a href="/login">Log in</a></p>
+{{end}}

@@ -1,0 +1,36 @@
+{{define "content"}}
+<div class="topbar">
+  <div><p class="eyebrow">Console</p><h1>Overview</h1><p class="sub">Last 30 days across all your sites.</p></div>
+  <a class="btn" href="/sites/new">New site</a>
+</div>
+
+{{with .Overview}}
+<div class="statgrid">
+  <div class="stat"><span class="k">Verifications</span><b>{{.Total}}</b>
+    {{if .Total}}<div class="split"><i style="flex:{{.Humans}}"></i><i class="b" style="flex:{{.Bots}}"></i></div>{{end}}</div>
+  <div class="stat"><span class="k">Humans passed</span><b class="human">{{.Humans}}</b></div>
+  <div class="stat"><span class="k">Bots blocked</span><b class="bot">{{.Bots}}</b></div>
+  <div class="stat"><span class="k">Pass rate</span><b>{{.PassRate}}</b></div>
+</div>
+
+{{if .Daily}}
+<div class="card">
+  <span class="chartmax">peak {{.DailyMax}}/day</span>
+  <p class="eyebrow">Traffic</p>
+  <div class="chart">{{range .Daily}}<div class="c" style="height:{{if .Pct}}{{.Pct}}{{else}}2{{end}}%" title="{{.Day}} · {{.Pass}} human · {{.Fails}} bot">{{if .Fails}}<span class="seg bot" style="flex:{{.Fails}}"></span>{{end}}{{if .Pass}}<span class="seg human" style="flex:{{.Pass}}"></span>{{end}}</div>{{end}}</div>
+  <div class="axis"><span>{{.FirstDay}}</span><span>{{.LastDay}}</span></div>
+  <div class="legendrow"><span><i class="dot human"></i>Humans</span><span><i class="dot bot"></i>Bots</span></div>
+</div>
+{{end}}
+{{end}}
+
+{{if not .Sites}}
+<div class="card"><div class="empty">
+  <p class="big">No sites yet</p>
+  <p>Create a site to get a site key, embed the widget, and watch humans and bots sort themselves out.</p>
+  <a class="btn" href="/sites/new">Create your first site</a>
+</div></div>
+{{else}}
+<p class="sub" style="margin-top:6px">You have {{len .Sites}} site{{if ne (len .Sites) 1}}s{{end}}. <a href="/sites">Manage them →</a></p>
+{{end}}
+{{end}}

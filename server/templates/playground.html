@@ -1,0 +1,142 @@
+{{define "content"}}
+<div class="topbar">
+  <div>
+    <p class="eyebrow">Console</p><h1>Playground</h1>
+    <p class="sub">Race a scripted bot through one of your sites. Change the config here and it goes live on the site — the next round uses it.</p>
+  </div>
+</div>
+
+{{if .Sites}}
+{{$uid := .UID}}
+<div class="card" style="margin-bottom:16px">
+  <label for="site">Play against</label>
+  <select id="site">
+    {{range .Sites}}<option value="{{.SiteKey}}"
+      data-owner="{{if eq .UserID $uid}}1{{else}}0{{end}}"
+      data-variants="{{range $i,$v := .Variants}}{{if $i}},{{end}}{{$v}}{{end}}"
+      data-difficulty="{{.Difficulty}}">{{.Name}}{{if ne .UserID $uid}} (shared){{end}}</option>{{end}}
+  </select>
+
+  <div id="cfgpanel">
+    <label style="margin-top:18px">Challenge variants</label>
+    <div class="varpick" id="cfgvars">{{range .VarChoices}}<label><input type="checkbox" name="variant" value="{{.Name}}"><span><span class="vn">{{.Name}}</span> <span class="vd">{{.Desc}}</span></span></label>{{end}}</div>
+    <p class="hint">Pick one or several — with more than one, the server rotates between them per challenge.</p>
+    <div class="sliderrow" style="display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap">
+      <label for="cfgdiff" style="margin:0">Proof-of-work difficulty</label>
+      <input id="cfgdiff" type="range" min="1" max="20" value="10" style="flex:1;min-width:160px;max-width:320px;accent-color:var(--human)">
+      <span class="mono" id="cfgcost" style="color:var(--muted);font-size:12.5px;min-width:190px"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn" id="cfgapply" type="button">Apply to site</button>
+      <button class="btn ghost" id="cfgreset" type="button" style="margin-top:16px">Reset to site</button>
+      <span class="mono" id="cfgstatus" style="font-size:12.5px;color:var(--muted)"></span>
+    </div>
+    <p class="hint" id="cfgro" style="display:none">You can play against this shared site, but only its owner can change the config.</p>
+  </div>
+</div>
+
+<div id="arena"
+     data-api="{{.APIBase}}"
+     data-sitekey="{{with index .Sites 0}}{{.SiteKey}}{{end}}"
+     data-verify="/playground/verify?sitekey={sitekey}&token={token}"
+     data-tune="off"
+     data-scope="account"></div>
+
+<script type="module" src="/arena.js"></script>
+<script>
+  (function () {
+    var site = document.getElementById("site");
+    var vars = document.getElementById("cfgvars");
+    var diff = document.getElementById("cfgdiff");
+    var cost = document.getElementById("cfgcost");
+    var apply = document.getElementById("cfgapply");
+    var reset = document.getElementById("cfgreset");
+    var status = document.getElementById("cfgstatus");
+    var ro = document.getElementById("cfgro");
+    var arena = document.getElementById("arena");
+    var fmtN = function (n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + "M" : n >= 1024 ? (n / 1024).toFixed(0) + "k" : String(n); };
+    var norm = function (csv) { return (csv || "").split(",").filter(Boolean).sort().join(","); };
+
+    // The panel edits a per-site DRAFT (localStorage). The draft drives playground rounds
+    // immediately via the arena's live hints; it is NOT saved to the site until "Apply".
+    function draftKey(k) { return "haptcha-draft-" + k; }
+    function saveDraft(k, d) { try { localStorage.setItem(draftKey(k), JSON.stringify(d)); } catch (e) {} }
+    function loadDraft(k) { try { return JSON.parse(localStorage.getItem(draftKey(k)) || "null"); } catch (e) { return null; } }
+    function clearDraft(k) { try { localStorage.removeItem(draftKey(k)); } catch (e) {} }
+
+    function siteCfg() {
+      var opt = site.options[site.selectedIndex];
+      return { variants: (opt.dataset.variants || "pow").split(",").filter(Boolean), difficulty: +(opt.dataset.difficulty || 10) };
+    }
+    function panelCfg() {
+      return {
+        variants: Array.prototype.map.call(vars.querySelectorAll("input:checked"), function (c) { return c.value; }),
+        difficulty: +diff.value,
+      };
+    }
+    function paintPanel(c) {
+      vars.querySelectorAll("input[name=variant]").forEach(function (x) { x.checked = c.variants.indexOf(x.value) !== -1; });
+      diff.value = String(c.difficulty);
+      cost.textContent = "~" + fmtN(Math.pow(2, +diff.value)) + " hashes expected";
+    }
+    // push the current panel state to the arena as a live draft + reflect status
+    function applyDraftToArena() {
+      var key = site.value, c = panelCfg(), sc = siteCfg();
+      arena.dataset.sitekey = key;
+      arena.dataset.variants = c.variants.join(",");
+      arena.dataset.difficulty = String(c.difficulty);
+      cost.textContent = "~" + fmtN(Math.pow(2, c.difficulty)) + " hashes expected";
+      var isSite = norm(c.variants.join(",")) === norm(sc.variants.join(",")) && c.difficulty === sc.difficulty;
+      if (isSite) { clearDraft(key); status.textContent = "in sync with the site"; reset.style.display = "none"; }
+      else { saveDraft(key, c); status.textContent = "draft — playground only, not applied to the site"; reset.style.display = ""; }
+    }
+
+    function selectSite() {
+      var opt = site.options[site.selectedIndex];
+      var owner = opt.dataset.owner === "1";
+      var start = loadDraft(site.value) || siteCfg(); // resume a draft, else the live site config
+      paintPanel(start);
+      vars.querySelectorAll("input").forEach(function (c) { c.disabled = !owner; });
+      diff.disabled = !owner; apply.disabled = !owner; reset.disabled = !owner;
+      ro.style.display = owner ? "none" : "block";
+      applyDraftToArena();
+    }
+
+    site.addEventListener("change", selectSite);
+    vars.addEventListener("change", applyDraftToArena);
+    diff.addEventListener("input", applyDraftToArena);
+
+    reset.addEventListener("click", function () {
+      clearDraft(site.value); paintPanel(siteCfg()); applyDraftToArena();
+    });
+
+    apply.addEventListener("click", function () {
+      var c = panelCfg(), body = new URLSearchParams();
+      body.set("sitekey", site.value); body.set("difficulty", String(c.difficulty));
+      c.variants.forEach(function (v) { body.append("variant", v); });
+      status.textContent = "saving…";
+      fetch("/playground/config", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: body })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.ok) throw new Error();
+          var opt = site.options[site.selectedIndex];
+          opt.dataset.variants = (d.variants || []).join(",");
+          opt.dataset.difficulty = String(d.difficulty);
+          clearDraft(site.value);
+          applyDraftToArena();
+          status.textContent = "applied to the site ✓ — live for real traffic too";
+        })
+        .catch(function () { status.textContent = "could not save"; });
+    });
+
+    selectSite();
+  })();
+</script>
+{{else}}
+<div class="card"><div class="empty">
+  <p class="big">No sites to play with yet</p>
+  <p>Create a site first — then come back and watch it sort humans from bots.</p>
+  <a class="btn" href="/sites/new">Create your first site</a>
+</div></div>
+{{end}}
+{{end}}
